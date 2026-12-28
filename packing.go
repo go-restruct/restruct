@@ -46,6 +46,10 @@ interpretation of the type. For example, an int32 will be read as a 32-bit
 signed integer, taking 4 bytes of memory. Structures and arrays are laid out
 flat with no padding or metadata.
 
+Untagged int and uint values occupy 32 bits on all architectures, matching
+SizeOf. Pack returns an error if a value does not fit. Use int64 or uint64
+for a wider representation.
+
 Unexported fields are ignored, except for fields named _ - those fields will
 be treated purely as padding. Padding will not be preserved through packing
 and unpacking.

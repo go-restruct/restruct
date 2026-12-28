@@ -904,3 +904,50 @@ func TestInOutExpr(t *testing.T) {
 	assert.Nil(t, err)
 	assert.Equal(t, expectData, actualData)
 }
+
+func TestNativeIntegers(t *testing.T) {
+	signed, err := Pack(binary.LittleEndian, int(-100))
+	assert.NoError(t, err)
+	assert.Equal(t, []byte{0x9c, 0xff, 0xff, 0xff}, signed)
+
+	type record struct {
+		A int
+		B uint
+		C byte
+	}
+	want := record{-100, 0xfedcba98, 42}
+	wire := []byte{0xff, 0xff, 0xff, 0x9c, 0xfe, 0xdc, 0xba, 0x98, 42}
+	data, err := Pack(binary.BigEndian, &want)
+	assert.NoError(t, err)
+	assert.Equal(t, wire, data)
+
+	var got record
+	assert.NoError(t, Unpack(wire, binary.BigEndian, &got))
+	assert.Equal(t, want, got)
+}
+
+func TestNativeIntegerOverflow(t *testing.T) {
+	if reflect.TypeOf(int(0)).Bits() == 32 {
+		t.Skip("all native integers fit the wire format")
+	}
+	for _, v := range []interface{}{int(^uint(0) >> 1), ^uint(0)} {
+		_, err := Pack(binary.BigEndian, v)
+		assert.Error(t, err)
+	}
+}
+
+func TestNativeIntegerSizeOf(t *testing.T) {
+	type message struct {
+		Count uint `struct:"sizeof=Data"`
+		Data  []byte
+	}
+	input := message{Data: []byte{1, 2}}
+	wire := []byte{0, 0, 0, 2, 1, 2}
+	data, err := Pack(binary.BigEndian, &input)
+	assert.NoError(t, err)
+	assert.Equal(t, wire, data)
+
+	var got message
+	assert.NoError(t, Unpack(wire, binary.BigEndian, &got))
+	assert.Equal(t, message{2, []byte{1, 2}}, got)
+}
