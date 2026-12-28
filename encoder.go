@@ -272,9 +272,9 @@ func (e *encoder) write(f field, v reflect.Value) {
 		sv := struc.Field(f.TIndex)
 
 		switch f.BinaryType.Kind() {
-		case reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 			v.SetInt(int64(sv.Len()))
-		case reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
 			v.SetUint(uint64(sv.Len()))
 		default:
 			panic(fmt.Errorf("unsupported size type %s: %s", f.BinaryType.String(), f.Name))
@@ -341,8 +341,12 @@ func (e *encoder) write(f field, v reflect.Value) {
 		e.writeS8(f, int8(e.intFromField(f, ov)))
 	case reflect.Int16:
 		e.writeS16(f, int16(e.intFromField(f, ov)))
-	case reflect.Int32:
-		e.writeS32(f, int32(e.intFromField(f, ov)))
+	case reflect.Int, reflect.Int32:
+		n := e.intFromField(f, ov)
+		if f.BinaryType.Kind() == reflect.Int && int64(int32(n)) != n {
+			panic(fmt.Errorf("int value %d overflows the 32-bit wire format", n))
+		}
+		e.writeS32(f, int32(n))
 	case reflect.Int64:
 		e.writeS64(f, int64(e.intFromField(f, ov)))
 
@@ -350,8 +354,12 @@ func (e *encoder) write(f field, v reflect.Value) {
 		e.write8(f, uint8(e.uintFromField(f, ov)))
 	case reflect.Uint16:
 		e.write16(f, uint16(e.uintFromField(f, ov)))
-	case reflect.Uint32:
-		e.write32(f, uint32(e.uintFromField(f, ov)))
+	case reflect.Uint, reflect.Uint32:
+		n := e.uintFromField(f, ov)
+		if f.BinaryType.Kind() == reflect.Uint && uint64(uint32(n)) != n {
+			panic(fmt.Errorf("uint value %d overflows the 32-bit wire format", n))
+		}
+		e.write32(f, uint32(n))
 	case reflect.Uint64:
 		e.write64(f, uint64(e.uintFromField(f, ov)))
 
