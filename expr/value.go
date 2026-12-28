@@ -159,7 +159,17 @@ func coerce1(v Value) Value {
 	return v
 }
 
+// Operators switch on built-in Go types, while the expression type of a
+// named primitive already describes its underlying kind.
+func primitiveOperand(v Value) Value {
+	if typ := primRType[v.Type().Kind()]; typ != nil && v.Value().Type() != typ {
+		return val{v.Value().Convert(typ), v.Type()}
+	}
+	return v
+}
+
 func coerce(lhs Value, rhs Value) (Value, Value) {
+	lhs, rhs = primitiveOperand(lhs), primitiveOperand(rhs)
 	if TypeEqual(lhs.Type(), rhs.Type()) {
 		return coerce1(lhs), coerce1(rhs)
 	} else if assignable(lhs.Type(), rhs.Type()) {
