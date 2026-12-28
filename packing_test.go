@@ -904,3 +904,30 @@ func TestInOutExpr(t *testing.T) {
 	assert.Nil(t, err)
 	assert.Equal(t, expectData, actualData)
 }
+
+func TestIfExprNamedFlags(t *testing.T) {
+	EnableExprBeta()
+
+	type flags uint8
+	type item struct {
+		Flags flags
+		Equal byte `struct:"if=Flags == 1"`
+		Set   byte `struct:"if=Flags & 1 != 0"`
+	}
+
+	for _, tc := range []struct {
+		data []byte
+		want item
+	}{
+		{[]byte{0}, item{}},
+		{[]byte{1, 2, 3}, item{1, 2, 3}},
+		{[]byte{3, 4}, item{3, 0, 4}},
+	} {
+		var got item
+		assert.NoError(t, Unpack(tc.data, binary.LittleEndian, &got))
+		assert.Equal(t, tc.want, got)
+		packed, err := Pack(binary.LittleEndian, &tc.want)
+		assert.NoError(t, err)
+		assert.Equal(t, tc.data, packed)
+	}
+}
